@@ -6,13 +6,16 @@ module testbed_example_1 (
 
     input  logic aurora_rx_p  ,
     input  logic aurora_rx_n  ,
-    input  logic aurora_tx_p  ,
-    input  logic aurora_tx_n  ,
+    output logic aurora_tx_p  ,
+    output logic aurora_tx_n  ,
 
     input  logic clk_gated_i  ,
     input  logic clk_ungated_i,
     input  logic clken0_i     ,
-    output logic clken1_o     
+    output logic clken1_o     ,
+    output logic works_o      ,
+    input  logic works_i      ,
+    input  logic reference_i  
 );
     logic        pma_init;
     logic        reset_pb;
@@ -32,6 +35,8 @@ module testbed_example_1 (
     assign pma_init = counter < 100;
     assign reset_pb = counter < 150;
 
+    assign works_o  = ~(counter < 150);
+
     always_ff @(posedge clk_100m) begin : blockName
         counter <= (counter == 150) ? counter : counter + 1;
     end
@@ -47,8 +52,13 @@ module testbed_example_1 (
     logic [31:0] transfer_counter_send = '0;
     logic [31:0] transfer_counter_recv     ;
 
-    always_ff @(posedge slowclk_gated) begin
-        transfer_counter_send <= transfer_counter_send + 1;
+    always_ff @(posedge slowclk_gated or negedge works_i) begin
+        if (!works_i) begin
+            transfer_counter_send <= '0;
+        end
+        else begin
+            transfer_counter_send <= transfer_counter_send + 1;
+        end
     end
 
     kdma_aurora_64b66b_0 u_aurora (
@@ -91,7 +101,7 @@ module testbed_example_1 (
         .loopback          ('0       )
     );
 
-    BUFG slowclk_buf (.I(clk_gated_i  ), .O(slowclk_gated  ));
+    BUFG slowclk_gated_buf (.I(clk_gated_i  ), .O(slowclk_gated  ));
     BUFG slowclk_buf (.I(clk_ungated_i), .O(slowclk_ungated));
 
     testbed_multifpga_cont #(
@@ -100,16 +110,16 @@ module testbed_example_1 (
         .TXRX_WIDTH   (64)
     ) u_testbed_multifpga_cont (
         .signal_clk_i        (slowclk_ungated      ),
-        .signal_rstn_i       (sys_rst              ),
+        .signal_rstn_i       (works_i              ),
 
         .signal_clk_enable_o (clken1_o             ),
 
-        .input_i             (transfer_counter_send),
+        .input_i             (transfer_counter_send[31:1]),
         .output_o            (transfer_counter_recv),
 
 
         .txrx_clk_i          (user_clk             ),
-        .txrx_rstn_i         (sys_rst              ),
+        .txrx_rstn_i         (works_i              ),
 
         .aur_tx_valid_o      (tx_valid             ),
         .aur_tx_ready_i      (tx_ready             ),
@@ -119,19 +129,17 @@ module testbed_example_1 (
         .aur_rx_data_i       (rx_data              )
     );
 
-    kdma_ila_0 u_ila_aurora (
+    testbed_ila_0 u_ila_aurora (
         .clk    (user_clk ),
 
-        .probe0 ('0      ),
-        .probe1 ('0      ),
-        .probe2 ('0      ),
-        .probe3 (sys_rst ),
-        .probe4 (tx_valid),
-        .probe5 (tx_ready),
-        .probe6 (tx_data ),
-        .probe7 (rx_valid),
-        .probe8 (rx_data ),
-        .probe9 ('0      ),
+        .probe0 (sys_rst ),
+        .probe1 (tx_valid),
+        .probe2 (tx_ready),
+        .probe3 (tx_data ),
+        .probe4 (rx_valid),
+        .probe5 (rx_data ),
+        .probe6 ('0      ),
+        .probe7 ('0      ),
 
         .trig_out     (  ),
         .trig_out_ack ('1),
@@ -139,19 +147,54 @@ module testbed_example_1 (
         .trig_in_ack  (  )
     );
 
-    kdma_ila_0 u_ila_sys (
-        .clk    (slowclk_gated        ),
+    logic        clk_gated_i_sync          ;
+    logic        clk_ungated_i_sync        ;
+    logic [31:0] transfer_counter_send_sync;
+    logic [31:0] transfer_counter_recv_sync;
+    logic        clken0_i_sync             ;
+    logic        clken1_o_sync             ;
+    logic        reference_i_sync          ;
 
-        .probe0 ('0                   ),
-        .probe1 ('0                   ),
-        .probe2 ('0                   ),
-        .probe3 ('0                   ),
-        .probe4 ('0                   ),
-        .probe5 ('0                   ),
-        .probe6 (transfer_counter_send),
-        .probe7 ('0                   ),
-        .probe8 (transfer_counter_recv),
-        .probe9 ('0                   ),
+    sync_ff #(
+        .DATA_WIDTH (64)
+    ) (
+        .data_i   (
+            {
+                clk_gated_i          ,
+                clk_ungated_i        ,
+                transfer_counter_send,
+                transfer_counter_recv,
+                clken0_i             ,
+                clken1_o             ,
+                reference_i           
+            }
+        ),
+        .clk_rd   (clk_100m),
+        .rst_n_rd ('1      ),
+        .data_o   (
+            {
+                clk_gated_i_sync          ,
+                clk_ungated_i_sync        ,
+                transfer_counter_send_sync,
+                transfer_counter_recv_sync,
+                clken0_i_sync             ,
+                clken1_o_sync             ,
+                reference_i_sync           
+            }
+        )
+    );
+
+    testbed_ila_0 u_ila_sys (
+        .clk    (clk_100m                  ),
+
+        .probe0 (clk_gated_i_sync          ),
+        .probe1 (clk_ungated_i_sync        ),
+        .probe2 (transfer_counter_send_sync),
+        .probe3 (transfer_counter_recv_sync),
+        .probe4 (clken0_i_sync             ),
+        .probe5 (clken1_o_sync             ),
+        .probe6 (reference_i_sync          ),
+        .probe7 ('0                        ),
 
         .trig_out     (  ),
         .trig_out_ack ('1),

@@ -181,7 +181,7 @@ module testbed_multifpga_send #(
 
 
     always_ff @(posedge txrx_clk_i or negedge txrx_rstn_i) begin
-        if (!input_rstn_i) begin
+        if (!txrx_rstn_i) begin
             state_txrx <= TXRX_RESET;
             hs_counter <= '0        ;
         end

@@ -12,6 +12,10 @@ rtl/src/multifpga/testbed_multifpga_connector.sv
 rtl/src/multifpga/testbed_multifpga_cont.sv
 rtl/src/multifpga/testbed_multifpga_send.sv
 rtl/src/multifpga/testbed_multiple_receive.sv
+rtl/src/multifpga/testbed_example_0.sv
+rtl/src/multifpga/testbed_example_1.sv
+rtl/src/multifpga/testbed_kdma_example_0.sv
+rtl/src/multifpga/testbed_kdma_example_1.sv
 rtl/src/toplevels/testbed_xilinx.sv
 rtl/src/toplevels/testbed_altera.sv
 rtl/src/avalon_mm_intf.sv

@@ -289,38 +289,6 @@ module testbed_kdma_example_0 #(
         .pcie_resetn_o      (                )
     );
 
-    testbed_ila_0 u_ila_0 (
-        .clk          (dma_clk        ),
-        .trig_out     (               ),
-        .trig_out_ack ('1             ),
-        .trig_in      ('0             ),
-        .trig_in_ack  (               ),
-        .probe0       (slowdma_rstn   ),
-        .probe1       (slowclk_gated  ),
-        .probe2       (rddata_data_rd ),
-        .probe3       (rddata_valid_rd),
-        .probe4       (rddata_ready_rd),
-        .probe5       (wrdata_data_wr ),
-        .probe6       (wrdata_valid_wr),
-        .probe7       (wrdata_ready_wr)
-    );
-
-    testbed_ila_0 u_ila_1 (
-        .clk          (dma_clk            ),
-        .trig_out     (                   ),
-        .trig_out_ack ('1                 ),
-        .trig_in      ('0                 ),
-        .trig_in_ack  (                   ),
-        .probe0       (dma_wrdata_valid[0]),
-        .probe1       (dma_wrdata_ready[0]),
-        .probe2       (dma_wrdata_count[0]),
-        .probe3       (dma_wrdata_data [0]),
-        .probe4       (dma_rddata_valid[0]),
-        .probe5       (dma_rddata_ready[0]),
-        .probe6       (dma_rddata_free [0]),
-        .probe7       (dma_rddata_data [0])
-    );
-
     generate
         genvar i;
         

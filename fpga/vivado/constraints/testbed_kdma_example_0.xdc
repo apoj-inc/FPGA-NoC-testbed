@@ -65,7 +65,7 @@ create_clock -period 160.00 -name clk_ungat  [get_pins  slowclk_buf/O       ]
 create_clock -period   6.40 -name gtx_refclk [get_ports aurora_clk_p        ]
 
 # clock group between dma and aurora userclk
-set_clock_groups -name async_group -asynchronous -group [get_clocks clk_100m] -group [get_clocks user_clk_i] -group [get_clocks {clk_gat clk_ungat}]
+set_clock_groups -name async_group -asynchronous -group [get_clocks clk_100m] -group [get_clocks user_clk_i] -group [get_clocks {clk_gat clk_ungat}] -group [get_clocks userclk2]
 
 set_property LOC GTXE2_CHANNEL_X0Y3 [get_cells u_aurora/inst/kdma_aurora_64b66b_0_core_i/kdma_aurora_64b66b_0_wrapper_i/kdma_aurora_64b66b_0_multi_gt_i/kdma_aurora_64b66b_0_gtx_inst/gtxe2_i]
 

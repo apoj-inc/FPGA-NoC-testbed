@@ -45,6 +45,7 @@ module testbed_multifpga_send #(
 
     logic [INPUT_WIDTH-1:0] input_ff  ;
     logic                   input_diff;
+    logic                   first_send;
 
     logic input_clk_enable, input_clk_enable_next;
 
@@ -99,15 +100,19 @@ module testbed_multifpga_send #(
     );
 
 
-    assign input_diff = |(input_i ^ input_ff);
+    assign input_diff = |(input_i ^ input_ff) | first_send;
     assign input_clk_enable_o = ~input_diff & input_clk_enable;
 
     always_ff @(posedge input_clk_i or negedge input_rstn_i) begin : blockName
         if (!input_rstn_i) begin
             input_ff <= '0;
+
+            first_send <= '1;
         end
         else begin
             input_ff <= input_i;
+
+            first_send <= (state_input == INP_DATA) ? '0 : first_send;
         end
     end
 
